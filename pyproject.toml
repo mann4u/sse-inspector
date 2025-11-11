@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sse-inspector"
+version = "0.1.0"
+description = "终端内录制、分析与离线回放 SSE 事件流的检查工具"
+requires-python = ">=3.9"
+dependencies = [
+    "httpx>=0.27",
+    "textual>=0.80",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
