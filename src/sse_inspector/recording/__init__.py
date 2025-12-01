@@ -14,6 +14,15 @@ from .format import (
     encode_end,
     encode_start,
 )
+from .reader import (
+    STATUS_COMPLETE,
+    STATUS_CORRUPT,
+    STATUS_MISSING_END,
+    STATUS_UNSUPPORTED_VERSION,
+    RecordingLoad,
+    load_recording,
+    parse_recording_lines,
+)
 from .writer import RecordingWriteError, RecordingWriter
 
 __all__ = [
@@ -21,9 +30,14 @@ __all__ = [
     "REASON_COMPLETED",
     "REASON_ERROR",
     "REASON_USER_STOP",
+    "STATUS_COMPLETE",
+    "STATUS_CORRUPT",
+    "STATUS_MISSING_END",
+    "STATUS_UNSUPPORTED_VERSION",
     "ChunkRecord",
     "EndRecord",
     "RecordFormatError",
+    "RecordingLoad",
     "RecordingWriteError",
     "RecordingWriter",
     "StartRecord",
@@ -31,4 +45,6 @@ __all__ = [
     "encode_chunk",
     "encode_end",
     "encode_start",
+    "load_recording",
+    "parse_recording_lines",
 ]
