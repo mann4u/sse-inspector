@@ -9,13 +9,25 @@ from .clock import (
     schedule_for_tests,
     with_fake_clock,
 )
+from .replay import (
+    ReplayResult,
+    chunks_from_records,
+    compare_online_offline,
+    replay_chunks,
+    replay_file,
+)
 
 __all__ = [
     "ClockSource",
     "MonotonicClock",
     "PlaybackController",
+    "ReplayResult",
     "ScheduledEvent",
     "VirtualClock",
+    "chunks_from_records",
+    "compare_online_offline",
+    "replay_chunks",
+    "replay_file",
     "schedule_for_tests",
     "with_fake_clock",
 ]
