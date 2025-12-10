@@ -68,3 +68,20 @@ def test_playback_controller_step_reveals_one_event_at_a_time():
     second = controller.step()
     assert second is not None and second.index == 1
     assert controller.remaining() == 1
+
+def test_playback_speed_halves_wait_but_keeps_original_offsets():
+    events = [ScheduledEvent(0, 180_000), ScheduledEvent(1, 420_000)]
+    now = {"v": 0}
+
+    class Source:
+        def now_us(self) -> int:
+            return now["v"]
+
+    clock = VirtualClock(source=Source())
+    controller = PlaybackController(events=events, clock=clock)
+    controller.set_speed(2.0)
+    now["v"] = 90_000
+    assert [e.index for e in controller.due_events()] == [0]
+    assert schedule_for_tests(events) == [(0, 180_000), (1, 420_000)]
+    now["v"] = 120_000
+    assert controller.wait_until_next_us() == 180_000
