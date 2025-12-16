@@ -14,6 +14,7 @@ from .format import (
     encode_end,
     encode_start,
 )
+from .index import LineIndex, RecordingIndex
 from .reader import (
     STATUS_COMPLETE,
     STATUS_CORRUPT,
@@ -36,7 +37,9 @@ __all__ = [
     "STATUS_UNSUPPORTED_VERSION",
     "ChunkRecord",
     "EndRecord",
+    "LineIndex",
     "RecordFormatError",
+    "RecordingIndex",
     "RecordingLoad",
     "RecordingWriteError",
     "RecordingWriter",
