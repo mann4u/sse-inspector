@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sse-inspector"
-version = "0.1.0"
+version = "0.2.0"
 description = "终端内录制、分析与离线回放 SSE 事件流的检查工具"
 requires-python = ">=3.9"
 dependencies = [
