@@ -89,13 +89,9 @@ def load_json_request(path: str | Path, service: str = "chat") -> RequestDraft:
     try:
         raw = file_path.read_text(encoding="utf-8")
     except FileNotFoundError as exc:
-        raise RequestBuildError(
-            RequestError(f"文件不存在：{file_path}")
-        ) from exc
+        raise RequestBuildError(RequestError(f"文件不存在：{file_path}")) from exc
     except OSError as exc:
-        raise RequestBuildError(
-            RequestError(f"无法读取文件：{exc}")
-        ) from exc
+        raise RequestBuildError(RequestError(f"无法读取文件：{exc}")) from exc
     return parse_json_request(raw, service=service)
 
 
@@ -111,19 +107,13 @@ def parse_json_request(raw: str, service: str = "chat") -> RequestDraft:
             )
         ) from exc
     if not isinstance(obj, dict):
-        raise RequestBuildError(
-            RequestError("请求体必须是 JSON 对象", field="<root>")
-        )
+        raise RequestBuildError(RequestError("请求体必须是 JSON 对象", field="<root>"))
     model = obj.get("model")
     if not isinstance(model, str) or not model.strip():
-        raise RequestBuildError(
-            RequestError("缺少字符串字段 model", field="model")
-        )
+        raise RequestBuildError(RequestError("缺少字符串字段 model", field="model"))
     messages = obj.get("messages")
     if not isinstance(messages, list):
-        raise RequestBuildError(
-            RequestError("缺少数组字段 messages", field="messages")
-        )
+        raise RequestBuildError(RequestError("缺少数组字段 messages", field="messages"))
     for i, message in enumerate(messages):
         if not isinstance(message, dict):
             raise RequestBuildError(
@@ -135,15 +125,11 @@ def parse_json_request(raw: str, service: str = "chat") -> RequestDraft:
             )
     tools = obj.get("tools")
     if tools is not None and not isinstance(tools, list):
-        raise RequestBuildError(
-            RequestError("tools 必须是数组", field="tools")
-        )
+        raise RequestBuildError(RequestError("tools 必须是数组", field="tools"))
 
     stream = obj.get("stream", False)
     if not isinstance(stream, bool):
-        raise RequestBuildError(
-            RequestError("stream 必须是布尔值", field="stream")
-        )
+        raise RequestBuildError(RequestError("stream 必须是布尔值", field="stream"))
     stream_changed = False
     if not stream:
         # 文件声明非流式：提示改动并等用户确认，原文件保持不变。
