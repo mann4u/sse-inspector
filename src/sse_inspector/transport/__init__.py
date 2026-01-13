@@ -1,5 +1,10 @@
 """传输层：HTTPX 异步流、超时、读取与停止。"""
 
+from .client import (
+    DEFAULT_TIMEOUT,
+    auth_headers_from_env,
+    stream_request,
+)
 from .errors import (
     COMPLETED,
     CONNECTION_ERROR,
@@ -22,6 +27,7 @@ __all__ = [
     "COMPLETED",
     "CONNECTION_ERROR",
     "CONTENT_TYPE_MISMATCH",
+    "DEFAULT_TIMEOUT",
     "DESCRIPTIONS",
     "HTTP_AUTH_ERROR",
     "HTTP_ERROR",
@@ -34,6 +40,8 @@ __all__ = [
     "StreamTiming",
     "TransportError",
     "TransportFailure",
+    "auth_headers_from_env",
     "classify_content_type",
     "classify_http_status",
+    "stream_request",
 ]
