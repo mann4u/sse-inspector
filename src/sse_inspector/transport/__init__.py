@@ -4,6 +4,8 @@ from .client import (
     DEFAULT_TIMEOUT,
     auth_headers_from_env,
     stream_request,
+    stream_with_stop,
+    wait_with_stop,
 )
 from .errors import (
     COMPLETED,
@@ -44,4 +46,6 @@ __all__ = [
     "classify_content_type",
     "classify_http_status",
     "stream_request",
+    "stream_with_stop",
+    "wait_with_stop",
 ]

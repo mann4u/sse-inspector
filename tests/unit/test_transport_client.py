@@ -15,6 +15,7 @@ from sse_inspector.transport import (
     auth_headers_from_env,
     classify_content_type,
     stream_request,
+    wait_with_stop,
 )
 
 
@@ -127,3 +128,26 @@ def test_timeout_is_classified_as_read_silence():
         stream_request("https://example.test/x", None, "sse", http_client=client)
     )
     assert result.reason == "read_silence"
+
+
+def test_stop_exits_waiting_without_fake_content():
+    async def never():
+        await asyncio.sleep(30)
+
+    async def scenario():
+        stop = asyncio.Event()
+        task = asyncio.create_task(wait_with_stop(never(), stop))
+        await asyncio.sleep(0)
+        stop.set()
+        return await asyncio.wait_for(task, timeout=1)
+
+    result = _run(scenario())
+    assert result.reason == USER_STOP
+    assert result.chunks == []
+
+
+def test_auth_headers_come_from_env_only(monkeypatch):
+    monkeypatch.delenv("SSE_INSPECTOR_API_KEY", raising=False)
+    assert auth_headers_from_env() == {}
+    monkeypatch.setenv("SSE_INSPECTOR_API_KEY", "sk-test")
+    assert auth_headers_from_env() == {"Authorization": "Bearer sk-test"}
