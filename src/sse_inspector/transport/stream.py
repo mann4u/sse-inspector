@@ -80,6 +80,15 @@ class ChunkStream:
     def stopped(self) -> bool:
         return self._stopped
 
+    @property
+    def backlog(self) -> int:
+        """队列中待处理块数；写入变慢时用于显示积压。"""
+        return self._queue.qsize()
+
+    @property
+    def max_queue(self) -> int:
+        return self._queue.maxsize
+
     async def _read(self) -> None:
         try:
             async for data in self._source.aiter_bytes():

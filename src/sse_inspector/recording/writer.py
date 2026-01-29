@@ -17,7 +17,16 @@ from .format import (
 
 
 class RecordingWriteError(OSError):
-    """写入录制文件失败。"""
+    """写入录制文件失败；携带最后写入位置。"""
+
+    def __init__(self, message: str, last_written_seq: int = 0, line_no: int = 0) -> None:
+        super().__init__(message)
+        self.last_written_seq = last_written_seq
+        self.line_no = line_no
+
+    @property
+    def position(self) -> str:
+        return f"最后写入块 {self.last_written_seq}（第 {self.line_no} 行）"
 
 
 class RecordingWriter:
@@ -32,6 +41,7 @@ class RecordingWriter:
         self._last_t = 0
         self._closed = False
         self._started = False
+        self._line_no = 0
 
     def start(self, record: StartRecord) -> None:
         if self._started:
@@ -79,12 +89,17 @@ class RecordingWriter:
 
     def _write_line(self, line: str) -> None:
         if self._file is None:
-            raise RecordingWriteError("录制文件未打开")
+            raise RecordingWriteError(
+                "录制文件未打开", self._last_seq, self._line_no
+            )
         try:
             self._file.write(line + "\n")
             self._file.flush()
+            self._line_no += 1
         except OSError as exc:
-            raise RecordingWriteError(f"写入录制文件失败：{exc}") from exc
+            raise RecordingWriteError(
+                f"写入录制文件失败：{exc}", self._last_seq, self._line_no
+            ) from exc
 
     def _close_and_rename(self) -> None:
         if self._file is None:
@@ -102,3 +117,11 @@ class RecordingWriter:
     @property
     def count(self) -> int:
         return self._count
+
+    @property
+    def last_written_seq(self) -> int:
+        return self._last_seq
+
+    @property
+    def line_no(self) -> int:
+        return self._line_no
