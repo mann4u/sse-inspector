@@ -14,6 +14,7 @@ from textual.widgets import DataTable, Footer, Header, Static
 from ..parsing import SSEEvent
 from ..replay import PlaybackController, ReplayResult
 from ..replay.clock import ScheduledEvent
+from .event_table import build_rows, format_time_ms, move_selection, shorten
 
 APP_TITLE = "SSE Inspector"
 
@@ -66,6 +67,8 @@ class SSEInspectorApp(App[None]):
         ("minus", "speed_down", "Speed-"),
         ("q", "quit", "Back"),
         ("escape", "back", "Back"),
+        ("down", "cursor_down", "Down"),
+        ("up", "cursor_up", "Up"),
     )
 
     def __init__(self, replay: ReplayResult | None = None) -> None:
@@ -114,11 +117,9 @@ class SSEInspectorApp(App[None]):
     def _fill_table(self) -> None:
         table = self.query_one("#event-table", DataTable)
         table.clear()
-        for event in self.state.events:
+        for row in build_rows(self.state.events):
             table.add_row(
-                _format_time(event.source.t_us),
-                event.event,
-                _shorten(event.data),
+                format_time_ms(row.time_ms * 1000), row.event, row.data_preview
             )
         if self.state.events:
             idx = min(self.state.selected_index, len(self.state.events) - 1)
@@ -171,6 +172,18 @@ class SSEInspectorApp(App[None]):
 
     def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
         self.state.selected_index = event.cursor_row
+        self._refresh_detail()
+
+    def action_cursor_down(self) -> None:
+        self.state.selected_index = move_selection(
+            self.state.selected_index, 1, len(self.state.events)
+        )
+        self._refresh_detail()
+
+    def action_cursor_up(self) -> None:
+        self.state.selected_index = move_selection(
+            self.state.selected_index, -1, len(self.state.events)
+        )
         self._refresh_detail()
 
     def action_toggle_play(self) -> None:
@@ -242,11 +255,8 @@ class SSEInspectorApp(App[None]):
 
 
 def _format_time(t_us: int) -> str:
-    return f"{t_us // 1000} ms"
+    return format_time_ms(t_us)
 
 
 def _shorten(text: str, limit: int = 40) -> str:
-    single = text.replace("\n", "\\n")
-    if len(single) <= limit:
-        return single
-    return single[: limit - 1] + "…"
+    return shorten(text, limit)
