@@ -14,6 +14,7 @@ from textual.widgets import DataTable, Footer, Header, Static
 from ..parsing import SSEEvent
 from ..replay import PlaybackController, ReplayResult
 from ..replay.clock import ScheduledEvent
+from .detail_panel import detail_view_for_index
 from .event_table import build_rows, format_time_ms, move_selection, shorten
 
 APP_TITLE = "SSE Inspector"
@@ -145,28 +146,15 @@ class SSEInspectorApp(App[None]):
         if not events:
             detail.update("（没有事件）")
             return
-        event = events[min(self.state.selected_index, len(events) - 1)]
-        lines = [
-            f"Source: chunks {event.source.seq_start}-{event.source.seq_end}"
-            + (
-                f"     Event gap: {self.state.event_gap_us // 1000} ms"
-                if self.state.event_gap_us is not None
-                else ""
-            ),
-            f"Time: {_format_time(event.source.t_us)}    Event: {event.event}",
-            "Raw:",
-            event.data,
-        ]
-        if self.state.replay and self.state.replay.chat is not None:
-            chat = self.state.replay.chat
-            for part in chat.ordered_tool_calls():
-                lines.append(
-                    f"Tool[{part.choice_index}.{part.tool_index}] "
-                    f"{part.name or '?'} {part.arguments} ({part.arguments_state()})"
-                )
-            for part in chat.contents.values():
-                lines.append(f"Content[{part.choice_index}]: {part.text}")
-        detail.update("\n".join(lines))
+        index = min(self.state.selected_index, len(events) - 1)
+        replay = self.state.replay
+        view = detail_view_for_index(
+            events,
+            index,
+            chat=replay.chat if replay is not None else None,
+            residual=replay.residual if replay is not None else None,
+        )
+        detail.update(view.text() if view is not None else "（没有事件）")
 
     # ---------------------------------------------------------------- 交互
 
