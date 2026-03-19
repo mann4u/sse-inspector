@@ -16,6 +16,7 @@ from ..replay import PlaybackController, ReplayResult
 from ..replay.clock import ScheduledEvent
 from .detail_panel import detail_view_for_index
 from .event_table import build_rows, format_time_ms, move_selection, shorten
+from .playback import PlaybackPanel
 
 APP_TITLE = "SSE Inspector"
 
@@ -76,6 +77,7 @@ class SSEInspectorApp(App[None]):
         super().__init__()
         self.state = AppState(replay=replay)
         self.controller: PlaybackController | None = None
+        self.playback: PlaybackPanel | None = None
         if replay is not None:
             self._init_replay(replay)
 
@@ -91,6 +93,7 @@ class SSEInspectorApp(App[None]):
         ]
         self.controller = PlaybackController(events=events)
         self.controller.revealed = 0
+        self.playback = PlaybackPanel(self.controller)
 
     # ---------------------------------------------------------------- 布局
 
@@ -175,20 +178,17 @@ class SSEInspectorApp(App[None]):
         self._refresh_detail()
 
     def action_toggle_play(self) -> None:
-        if self.controller is None:
+        if self.playback is None:
             return
-        self.state.paused = not self.state.paused
-        self.state.playback_running = not self.state.paused
-        if self.state.paused:
-            self.controller.pause()
-        else:
-            self.controller.resume()
+        view = self.playback.toggle_play()
+        self.state.paused = view.paused
+        self.state.playback_running = not view.paused
         self._refresh_status()
 
     def action_step(self) -> None:
-        if self.controller is None:
+        if self.playback is None:
             return
-        event = self.controller.step()
+        event = self.playback.step()
         if event is None:
             return
         self.state.visible_count = max(self.state.visible_count, event.index + 1)
@@ -196,19 +196,15 @@ class SSEInspectorApp(App[None]):
         self._refresh_all()
 
     def action_speed_up(self) -> None:
-        if self.controller is None:
+        if self.playback is None:
             return
-        speed = min(16.0, self.state.speed * 2.0)
-        self.state.speed = speed
-        self.controller.set_speed(speed)
+        self.state.speed = self.playback.speed_up()
         self._refresh_status()
 
     def action_speed_down(self) -> None:
-        if self.controller is None:
+        if self.playback is None:
             return
-        speed = max(0.25, self.state.speed / 2.0)
-        self.state.speed = speed
-        self.controller.set_speed(speed)
+        self.state.speed = self.playback.speed_down()
         self._refresh_status()
 
     async def action_back(self) -> None:
@@ -235,7 +231,7 @@ class SSEInspectorApp(App[None]):
         """按虚拟时间揭示到期事件；返回本次新增数量。"""
         if self.controller is None:
             return 0
-        due = self.controller.due_events(now_us)
+        due = self.playback.due(now_us) if self.playback is not None else []
         if due:
             self.state.visible_count = max(self.state.visible_count, due[-1].index + 1)
             self._refresh_all()
