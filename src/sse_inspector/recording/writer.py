@@ -19,7 +19,9 @@ from .format import (
 class RecordingWriteError(OSError):
     """写入录制文件失败；携带最后写入位置。"""
 
-    def __init__(self, message: str, last_written_seq: int = 0, line_no: int = 0) -> None:
+    def __init__(
+        self, message: str, last_written_seq: int = 0, line_no: int = 0
+    ) -> None:
         super().__init__(message)
         self.last_written_seq = last_written_seq
         self.line_no = line_no
@@ -89,9 +91,7 @@ class RecordingWriter:
 
     def _write_line(self, line: str) -> None:
         if self._file is None:
-            raise RecordingWriteError(
-                "录制文件未打开", self._last_seq, self._line_no
-            )
+            raise RecordingWriteError("录制文件未打开", self._last_seq, self._line_no)
         try:
             self._file.write(line + "\n")
             self._file.flush()
@@ -125,3 +125,8 @@ class RecordingWriter:
     @property
     def line_no(self) -> int:
         return self._line_no
+
+    def close_for_test(self) -> None:
+        """关闭底层句柄但保留临时文件，用于模拟异常中断。"""
+        if self._file is not None and not self._file.closed:
+            self._file.close()
