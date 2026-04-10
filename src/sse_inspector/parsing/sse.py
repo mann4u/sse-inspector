@@ -38,6 +38,7 @@ class SSEParser:
 
         self._events: list[SSEEvent] = []
         self._comments: list[Comment] = []
+        self._next_index = 0
 
     # ---------------------------------------------------------------- 输入
 
@@ -179,7 +180,7 @@ class SSEParser:
         if self._data is not None:
             self._events.append(
                 SSEEvent(
-                    index=len(self._events),
+                    index=self._next_index,
                     event=self._event or "message",
                     data="\n".join(self._data),
                     id=self._id,
@@ -192,6 +193,8 @@ class SSEParser:
                     ),
                 )
             )
+        if self._events and self._events[-1].index == self._next_index:
+            self._next_index += 1
         self._event = None
         self._data = None
         self._retry = None
