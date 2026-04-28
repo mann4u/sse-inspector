@@ -1,0 +1,6 @@
+{"kind":"start","v":1,"mode":"chat","http":200,"unit":"us","model":"demo-model"}
+{"kind":"chunk","seq":1,"t":200000,"b64":"ZGF0YTogeyJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuS9oOWlvSJ9fV19Cgo="}
+{"kind":"chunk","seq":2,"t":400000,"b64":"ZGF0YTogeyJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6Iu+8jOS4lueVjCJ9fV19Cgo="}
+{"kind":"chunk","seq":3,"t":600000,"b64":"ZGF0YTogeyJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJmaW5pc2hfcmVhc29uIjoic3RvcCJ9XX0KCg=="}
+{"kind":"chunk","seq":4,"t":800000,"b64":"ZGF0YTogW0RPTkVdCgo="}
+{"kind":"end","t":900000,"reason":"completed","count":4}

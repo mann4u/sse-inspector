@@ -1,0 +1,4 @@
+{"kind":"start","v":1,"mode":"sse","http":200,"unit":"us"}
+{"kind":"chunk","seq":1,"t":180000,"b64":"ZGF0YTogQQoKZGF0"}
+{"kind":"chunk","seq":2,"t":420000,"b64":"YTogQgoK"}
+{"kind":"end","t":3420000,"reason":"user_stop","count":2}
