@@ -63,10 +63,12 @@ def test_s15_write_failure_reports_and_leaves_recognizable_prefix(
         raise OSError("disk full")
 
     monkeypatch.setattr(writer._file, "write", boom)
+    from sse_inspector.recording import RecordingWriteError
+
     try:
         writer.append_chunk(ChunkRecord(6, 6_000, b"data: 6\n\n"))
-    except Exception as exc:
-        assert "最后写入块 5" in getattr(exc, "position", "")
+    except RecordingWriteError as exc:
+        assert "最后写入块 5" in exc.position
     else:
         raise AssertionError("应当报告写入失败")
     writer.abort()

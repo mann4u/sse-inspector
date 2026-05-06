@@ -67,7 +67,7 @@ def test_truncated_outcome_shows_transport_ended():
 
 
 def test_normal_outcome_label():
-    events, asm, _ = _assemble(TRUNCATED_CHUNKS)
+    _events, asm, _ = _assemble(TRUNCATED_CHUNKS)
     assert outcome_label(asm.outcome()) == STATE_LENGTH
 
 
