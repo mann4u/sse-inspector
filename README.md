@@ -77,7 +77,6 @@ sse-inspector replay ./demos/demo-chat.jsonl
 - [v0.4 验收记录](docs/v0.4-acceptance.md)
 - [v1.0 验收记录与发布评审](docs/v1.0-acceptance.md)
 - [第三方组件来源与许可](docs/licenses/third-party.md)
-- [commit 时间表](docs/commit-schedule.md)
 
 ## 已知限制
 
