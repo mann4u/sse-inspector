@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
+
 from sse_inspector.parsing import Chunk
 from sse_inspector.transport import ChunkStream
 
@@ -85,3 +87,35 @@ def test_stop_drains_received_chunks_and_stops_reading_source():
     assert [c.data for c in chunks] == [b"a", b"b"]
     assert [c.seq for c in chunks] == [1, 2]
     assert source.reads == 2
+
+
+def test_full_queue_still_delivers_all_chunks_and_terminates():
+    class _Source:
+        async def aiter_bytes(self):
+            yield b"a"
+            yield b"b"
+
+    async def scenario():
+        # 队列容量恰好等于块数，结束后消费者不能挂起。
+        stream = ChunkStream(_Source(), max_queue=2)
+        return [c.data async for c in stream.chunks()]
+
+    assert _run(scenario()) == [b"a", b"b"]
+
+
+def test_source_error_propagates_after_queued_chunks():
+    class _BadSource:
+        async def aiter_bytes(self):
+            yield b"a"
+            raise RuntimeError("mid-stream failure")
+
+    async def scenario():
+        stream = ChunkStream(_BadSource())
+        received: list[bytes] = []
+        with pytest.raises(RuntimeError, match="mid-stream failure"):
+            async for chunk in stream.chunks():
+                received.append(chunk.data)
+        return received
+
+    # 已入队的块先被排空，异常随后抛给消费者，不会被吞掉。
+    assert _run(scenario()) == [b"a"]

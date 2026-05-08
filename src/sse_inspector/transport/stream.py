@@ -51,6 +51,7 @@ class ChunkStream:
 
     序号从 1 开始；时间从发出请求前的单调时钟起点计算。
     用户停止通过 `stop()` 触发，取消网络等待并排空已收数据。
+    读取过程中的异常会在消费者取完已入队块后重新抛出，不会被吞掉。
     """
 
     def __init__(
@@ -64,8 +65,9 @@ class ChunkStream:
         self._start_ns = self._clock_ns()
         self._seq = 0
         self._stopped = False
-        self._queue: asyncio.Queue[Chunk | None] = asyncio.Queue(maxsize=max_queue)
-        self._backlog_warned = False
+        self._queue: asyncio.Queue[Chunk] = asyncio.Queue(maxsize=max_queue)
+        self._done = asyncio.Event()
+        self._error: BaseException | None = None
         self.timing = StreamTiming()
         self._reader_task: asyncio.Task[None] | None = None
 
@@ -107,19 +109,40 @@ class ChunkStream:
                 self.timing.last_chunk_us = now_us
                 if self._stopped:
                     break
+        except asyncio.CancelledError:
+            raise
+        except BaseException as exc:  # noqa: BLE001 - 交给消费者重新抛出
+            self._error = exc
         finally:
-            with contextlib.suppress(asyncio.QueueFull):
-                self._queue.put_nowait(None)
+            self._done.set()
 
     async def chunks(self) -> AsyncIterator[Chunk]:
         """异步产出 Chunk；队列满时等待，禁止静默丢块。"""
         self._reader_task = asyncio.create_task(self._read())
         try:
             while True:
-                item = await self._queue.get()
-                if item is None:
+                if self._done.is_set() and self._queue.empty():
                     break
-                yield item
+                get_task = asyncio.create_task(self._queue.get())
+                done_task = asyncio.create_task(self._done.wait())
+                finished, _ = await asyncio.wait(
+                    {get_task, done_task}, return_when=asyncio.FIRST_COMPLETED
+                )
+                if get_task in finished:
+                    done_task.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await done_task
+                    yield get_task.result()
+                    continue
+                # 读取已结束：取消等待，排空队列中已收到的块。
+                get_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await get_task
+                while not self._queue.empty():
+                    yield self._queue.get_nowait()
+                break
+            if self._error is not None:
+                raise self._error
         finally:
             if self._reader_task is not None and not self._reader_task.done():
                 self._reader_task.cancel()
@@ -127,7 +150,8 @@ class ChunkStream:
                     await self._reader_task
 
     async def wait_drained(self, timeout: float | None = None) -> None:
-        """等待队列排空。"""
+        """等待读取任务结束。"""
         if self._reader_task is None:
             return
-        await asyncio.wait_for(self._reader_task, timeout=timeout)
+        with contextlib.suppress(asyncio.CancelledError):
+            await asyncio.wait_for(self._reader_task, timeout=timeout)
