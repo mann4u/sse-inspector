@@ -15,6 +15,7 @@ from .replay import (
     compare_online_offline,
     replay_chunks,
     replay_file,
+    replay_timing,
 )
 
 __all__ = [
@@ -28,6 +29,7 @@ __all__ = [
     "compare_online_offline",
     "replay_chunks",
     "replay_file",
+    "replay_timing",
     "schedule_for_tests",
     "with_fake_clock",
 ]

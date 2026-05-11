@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..diagnostics.timing import TimingReport, compute_timing
 from ..parsing import Chunk, Comment, Residual, SSEEvent, SSEParser
 from ..protocols.chat import ChatAssembler
 from ..recording.format import ChunkRecord
@@ -30,6 +31,7 @@ class ReplayResult:
     residual: Residual | None = None
     chat: ChatAssembler | None = None
     schedule: list[ScheduledEvent] = field(default_factory=list)
+    timing: TimingReport | None = None
 
     @property
     def event_count(self) -> int:
@@ -78,7 +80,24 @@ def replay_file(path: str | Path) -> ReplayResult:
     chunks = chunks_from_records(load.chunks)
     result = replay_chunks(chunks, mode=load.start.mode if load.start else "sse")
     result.load = load
+    result.timing = replay_timing(chunks, result.events, load.end)
     return result
+
+
+def replay_timing(
+    chunks: list[Chunk],
+    events: list[SSEEvent],
+    end: object | None,
+) -> TimingReport:
+    """从块、事件与结束记录计算三类时间统计。"""
+    body_times = [e.source.t_us for e in events if e.data]
+    end_t = getattr(end, "t_us", None)
+    return compute_timing(
+        chunks,
+        events,
+        end_t_us=end_t,
+        body_text_times_us=body_times or None,
+    )
 
 
 def compare_online_offline(chunks: list[Chunk], load: RecordingLoad) -> list[str]:

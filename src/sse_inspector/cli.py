@@ -54,6 +54,9 @@ def _cmd_info(path: str) -> int:
         print(f"事件间隔：{replay.gap_us // 1000} ms")
     if load.end is not None:
         print(f"结束原因：{load.end.reason}")
+    if replay.timing is not None:
+        for line in replay.timing.lines():
+            print(line)
     if load.message:
         print(f"提示：{load.message}")
     return 0

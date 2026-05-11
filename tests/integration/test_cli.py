@@ -74,3 +74,13 @@ def test_clean_install_from_lockfile(tmp_path):
         text=True,
     ).stdout
     assert "sse-inspector" in out
+
+
+def test_cli_info_reports_timing_stats(tmp_path, capsys):
+    main(["demo", str(tmp_path)])
+    capsys.readouterr()
+    code = main(["info", str(tmp_path / "demo-sse.jsonl")])
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "最长块间隔：240 ms" in out
+    assert "最后一块到连接结束：3000 ms" in out
