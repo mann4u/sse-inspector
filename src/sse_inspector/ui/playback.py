@@ -34,6 +34,8 @@ class PlaybackPanel:
 
     def __init__(self, controller: PlaybackController) -> None:
         self.controller = controller
+        # 回放初始为暂停：虚拟时钟从按下播放的时刻开始计时。
+        self.controller.pause()
         self.view = PlaybackView(total=len(controller.events))
 
     def toggle_play(self) -> PlaybackView:

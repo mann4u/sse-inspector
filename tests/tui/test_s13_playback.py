@@ -85,3 +85,22 @@ def test_s13_original_time_unchanged_after_speed_and_step():
     assert panel.view.revealed == 2
     # 变速与单步都不改动事件的原始时间。
     assert [(e.index, e.source.t_us) for e in replay.events] == original
+
+
+def test_s13_play_advances_events_over_real_time_and_stops_at_end():
+    async def scenario():
+        app = SSEInspectorApp(replay=replay_chunks(list(PLAN_SAMPLE_CHUNKS)))
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            # 初始暂停：等一段时间也不应出现事件。
+            await asyncio.sleep(0.2)
+            assert app.visible_events() == []
+            await pilot.press("space")
+            await asyncio.sleep(0.25)
+            assert [e.data for e in app.visible_events()] == ["A"]
+            await asyncio.sleep(0.35)
+            assert [e.data for e in app.visible_events()] == ["A", "B"]
+            assert app.state.playback_running is False
+        return True
+
+    assert _run(scenario()) is True

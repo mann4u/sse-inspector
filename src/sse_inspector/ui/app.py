@@ -110,6 +110,8 @@ class SSEInspectorApp(App[None]):
         self.title = APP_TITLE
         self._setup_table()
         self._refresh_all()
+        # Textual 定时器只唤醒界面：到期事件由 advance_due_events 按序处理。
+        self.set_interval(0.05, self._tick)
 
     def _setup_table(self) -> None:
         table = self.query_one("#event-table", DataTable)
@@ -159,6 +161,16 @@ class SSEInspectorApp(App[None]):
         )
         detail.update(view.text() if view is not None else "（没有事件）")
 
+    def _tick(self) -> None:
+        if not self.state.playback_running or self.playback is None:
+            return
+        self.advance_due_events()
+        if self.playback.view.finished:
+            self.state.playback_running = False
+            self.state.paused = True
+            self.state.status_message = "回放结束"
+            self._refresh_status()
+
     # ---------------------------------------------------------------- 交互
 
     def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
@@ -183,6 +195,7 @@ class SSEInspectorApp(App[None]):
         view = self.playback.toggle_play()
         self.state.paused = view.paused
         self.state.playback_running = not view.paused
+        self.state.status_message = ""
         self._refresh_status()
 
     def action_step(self) -> None:
