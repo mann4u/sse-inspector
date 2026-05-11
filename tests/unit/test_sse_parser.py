@@ -106,3 +106,16 @@ def test_s03_multi_event_same_chunk_same_timestamp():
     events, _, _ = parse_chunks(MULTI_EVENT_CHUNKS)
     assert [e.data for e in events] == ["A", "B"]
     assert events[0].source.t_us == events[1].source.t_us == 180_000
+
+
+def test_source_seq_tracks_chunks_across_two_hundred_chunks():
+    from sse_inspector.parsing import SSEParser
+
+    parser = SSEParser()
+    for i in range(1, 201):
+        parser.feed(Chunk(i, i * 1_000, f"data: {i}\n\n".encode()))
+    events = parser.events
+    assert [e.data for e in events] == [str(i) for i in range(1, 201)]
+    # 每个事件的来源块序号指向覆盖其起始字节的块。
+    assert [e.source.seq_start for e in events] == list(range(1, 201))
+    assert [e.source.seq_end for e in events] == list(range(1, 201))

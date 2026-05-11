@@ -7,6 +7,7 @@ CRLF / LF / CR 三种换行；空行触发事件分发，多行 data 以换行�
 
 from __future__ import annotations
 
+import bisect
 from collections.abc import Iterable
 
 from .models import Chunk, Comment, Residual, SourceRange, SSEEvent
@@ -34,7 +35,9 @@ class SSEParser:
         self._line_start = 0
         self._seq = 0
         self._t_us = 0
-        self._chunk_spans: list[tuple[int, int, int]] = []
+        self._chunk_starts: list[int] = []
+        self._chunk_ends: list[int] = []
+        self._chunk_seqs: list[int] = []
 
         self._events: list[SSEEvent] = []
         self._comments: list[Comment] = []
@@ -46,8 +49,9 @@ class SSEParser:
         """喂入一个字节块；其内部所有完整事件立即可取。"""
         self._seq = chunk.seq
         self._t_us = chunk.t_us
-        span_start = self._offset
-        self._chunk_spans.append((span_start, span_start + len(chunk.data), chunk.seq))
+        self._chunk_starts.append(self._offset)
+        self._chunk_ends.append(self._offset + len(chunk.data))
+        self._chunk_seqs.append(chunk.seq)
         text = self._decoder.decode(chunk.data)
         if not text:
             return
@@ -107,11 +111,15 @@ class SSEParser:
     # ---------------------------------------------------------------- 内部
 
     def _seq_at(self, offset: int) -> int:
-        """返回覆盖字节偏移 offset 的块序号。"""
-        for start, end, seq in self._chunk_spans:
-            if start <= offset < end:
-                return seq
-        return self._chunk_spans[-1][2] if self._chunk_spans else self._seq
+        """返回覆盖字节偏移 offset 的块序号（二分查找，避免线性扫描）。"""
+        if not self._chunk_starts:
+            return self._seq
+        index = bisect.bisect_right(self._chunk_starts, offset) - 1
+        if index < 0:
+            return self._chunk_seqs[0]
+        if offset < self._chunk_ends[index]:
+            return self._chunk_seqs[index]
+        return self._chunk_seqs[-1]
 
     def _consume_text(self, text: str) -> None:
         for ch in text:
