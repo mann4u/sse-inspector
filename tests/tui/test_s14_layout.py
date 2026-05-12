@@ -62,3 +62,46 @@ def test_s14_esc_returns_from_detail_without_losing_position():
         return True
 
     assert _run(scenario()) is True
+
+
+def test_s14_narrow_window_toggles_detail_with_d_and_escape():
+    chunks = [Chunk(1, 1_000, b"data: A\n\n")]
+    replay = replay_chunks(chunks, mode="sse")
+
+    async def scenario():
+        app = SSEInspectorApp(replay=replay)
+        async with app.run_test(size=(40, 20)) as pilot:
+            await pilot.pause()
+            assert app.query_one("#detail-pane").display is False
+            await pilot.press("d")
+            assert app.state.view == "detail"
+            assert app.query_one("#detail-pane").display is True
+            assert app.query_one("#table-pane").display is False
+            await pilot.press("escape")
+            assert app.state.view == "events"
+            assert app.query_one("#detail-pane").display is False
+        return True
+
+    assert _run(scenario()) is True
+
+
+def test_s14_long_record_table_is_paged():
+    chunks = [Chunk(i, i * 1_000, f"data: {i}\n\n".encode()) for i in range(1, 121)]
+    replay = replay_chunks(chunks, mode="sse")
+
+    async def scenario():
+        app = SSEInspectorApp(replay=replay)
+        async with app.run_test(size=(100, 30)) as pilot:
+            await pilot.pause()
+            app.set_visible_count(120)
+            await pilot.pause()
+            # 默认每页 50 条：表格不一次载入全部 120 条。
+            assert app.state.page_start == 0
+            assert app.state.row_count == 50
+            app.state.selected_index = 60
+            app._fill_table()
+            assert app.state.page_start == 50
+            assert app.state.row_count == 50
+        return True
+
+    assert _run(scenario()) is True

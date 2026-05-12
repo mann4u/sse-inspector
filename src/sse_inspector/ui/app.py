@@ -15,7 +15,8 @@ from ..parsing import SSEEvent
 from ..replay import PlaybackController, ReplayResult
 from ..replay.clock import ScheduledEvent
 from .detail_panel import detail_view_for_index
-from .event_table import build_rows, format_time_ms, move_selection, shorten
+from .event_table import build_rows, format_time_ms, move_selection
+from .layout import DEFAULT_PAGE_SIZE, PageWindow, WindowLayout
 from .playback import PlaybackPanel
 
 APP_TITLE = "SSE Inspector"
@@ -43,6 +44,10 @@ class AppState:
     status_message: str = ""
     follow_paused: bool = False
     playback_running: bool = False
+    page_size: int = DEFAULT_PAGE_SIZE
+    page_start: int = 0
+    row_count: int = 0
+    layout: WindowLayout | None = None
 
     @property
     def events(self) -> list[SSEEvent]:
@@ -71,6 +76,7 @@ class SSEInspectorApp(App[None]):
         ("escape", "back", "Back"),
         ("down", "cursor_down", "Down"),
         ("up", "cursor_up", "Up"),
+        ("d", "open_detail", "Detail"),
     )
 
     def __init__(self, replay: ReplayResult | None = None) -> None:
@@ -109,6 +115,7 @@ class SSEInspectorApp(App[None]):
     def on_mount(self) -> None:
         self.title = APP_TITLE
         self._setup_table()
+        self._apply_layout()
         self._refresh_all()
         # Textual 定时器只唤醒界面：到期事件由 advance_due_events 按序处理。
         self.set_interval(0.05, self._tick)
@@ -121,16 +128,28 @@ class SSEInspectorApp(App[None]):
         self._fill_table()
 
     def _fill_table(self) -> None:
+        """只渲染当前页的事件，长记录不把全部行放进表格。"""
         table = self.query_one("#event-table", DataTable)
         table.clear()
-        for row in build_rows(self.state.events):
+        events = self.state.events
+        if not events:
+            self.state.page_start = 0
+            self.state.row_count = 0
+            return
+        self.state.selected_index = min(
+            self.state.selected_index, len(events) - 1
+        )
+        window = PageWindow(total=len(events), page_size=self.state.page_size)
+        window.page = window.page_for_index(self.state.selected_index)
+        self.state.page_start = window.start
+        page_events = events[window.start : window.end]
+        self.state.row_count = len(page_events)
+        for row in build_rows(page_events):
             table.add_row(
                 format_time_ms(row.time_ms * 1000), row.event, row.data_preview
             )
-        if self.state.events:
-            idx = min(self.state.selected_index, len(self.state.events) - 1)
-            table.move_cursor(row=idx)
-            self.state.selected_index = idx
+        cursor = self.state.selected_index - window.start
+        table.move_cursor(row=cursor)
 
     def _refresh_all(self) -> None:
         self._fill_table()
@@ -161,6 +180,19 @@ class SSEInspectorApp(App[None]):
         )
         detail.update(view.text() if view is not None else "（没有事件）")
 
+    def on_resize(self) -> None:
+        self._apply_layout()
+
+    def _apply_layout(self) -> None:
+        """窄窗口单独打开详情；宽窗口下方内联显示详情。"""
+        layout = WindowLayout(width=self.size.width, height=self.size.height)
+        self.state.layout = layout
+        show_detail = layout.show_detail_inline or self.state.view == VIEW_DETAIL
+        self.query_one("#detail-pane").display = show_detail
+        self.query_one("#table-pane").display = (
+            layout.show_detail_inline or self.state.view != VIEW_DETAIL
+        )
+
     def _tick(self) -> None:
         if not self.state.playback_running or self.playback is None:
             return
@@ -174,7 +206,7 @@ class SSEInspectorApp(App[None]):
     # ---------------------------------------------------------------- 交互
 
     def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
-        self.state.selected_index = event.cursor_row
+        self.state.selected_index = self.state.page_start + event.cursor_row
         self._refresh_detail()
 
     def action_cursor_down(self) -> None:
@@ -220,9 +252,15 @@ class SSEInspectorApp(App[None]):
         self.state.speed = self.playback.speed_down()
         self._refresh_status()
 
+    def action_open_detail(self) -> None:
+        self.state.view = VIEW_DETAIL
+        self._apply_layout()
+        self._refresh_detail()
+
     async def action_back(self) -> None:
         if self.state.view != VIEW_EVENTS:
             self.state.view = VIEW_EVENTS
+            self._apply_layout()
             self._refresh_detail()
         else:
             self.exit()  # type: ignore[override]
@@ -250,10 +288,3 @@ class SSEInspectorApp(App[None]):
             self._refresh_all()
         return len(due)
 
-
-def _format_time(t_us: int) -> str:
-    return format_time_ms(t_us)
-
-
-def _shorten(text: str, limit: int = 40) -> str:
-    return shorten(text, limit)
