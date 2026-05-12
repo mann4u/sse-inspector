@@ -6,8 +6,6 @@ from .clock import (
     PlaybackController,
     ScheduledEvent,
     VirtualClock,
-    schedule_for_tests,
-    with_fake_clock,
 )
 from .replay import (
     ReplayResult,
@@ -30,6 +28,4 @@ __all__ = [
     "replay_chunks",
     "replay_file",
     "replay_timing",
-    "schedule_for_tests",
-    "with_fake_clock",
 ]

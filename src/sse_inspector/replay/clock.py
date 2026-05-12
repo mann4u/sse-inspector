@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -139,21 +138,3 @@ class PlaybackController:
             return None
         next_event = self.events[self.revealed]
         return max(0, next_event.t_us - self.clock.now_us())
-
-
-def schedule_for_tests(events: list[ScheduledEvent]) -> list[tuple[int, int]]:
-    """辅助：返回每条的绝对偏移，供测试核对原时间不变。"""
-    return [(e.index, e.t_us) for e in events]
-
-
-def with_fake_clock(
-    events: list[ScheduledEvent], now_fn: Callable[[], int]
-) -> PlaybackController:
-    """用注入的时间源构造回放控制器，便于确定性测试。"""
-
-    class _Source:
-        def now_us(self) -> int:
-            return now_fn()
-
-    clock = VirtualClock(source=_Source())
-    return PlaybackController(events=events, clock=clock)

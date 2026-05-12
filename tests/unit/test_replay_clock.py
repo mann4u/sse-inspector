@@ -6,7 +6,6 @@ from sse_inspector.replay import (
     PlaybackController,
     ScheduledEvent,
     VirtualClock,
-    schedule_for_tests,
 )
 
 
@@ -82,6 +81,6 @@ def test_playback_speed_halves_wait_but_keeps_original_offsets():
     controller.set_speed(2.0)
     now["v"] = 90_000
     assert [e.index for e in controller.due_events()] == [0]
-    assert schedule_for_tests(events) == [(0, 180_000), (1, 420_000)]
+    assert [(e.index, e.t_us) for e in events] == [(0, 180_000), (1, 420_000)]
     now["v"] = 120_000
     assert controller.wait_until_next_us() == 180_000

@@ -12,11 +12,7 @@ from ..diagnostics.timing import TimingReport, compute_timing
 from ..parsing import Chunk, Comment, Residual, SSEEvent, SSEParser
 from ..protocols.chat import ChatAssembler
 from ..recording.format import ChunkRecord
-from ..recording.reader import (
-    STATUS_COMPLETE,
-    RecordingLoad,
-    load_recording,
-)
+from ..recording.reader import RecordingLoad, load_recording
 from .clock import ScheduledEvent
 
 
@@ -126,6 +122,3 @@ def compare_online_offline(chunks: list[Chunk], load: RecordingLoad) -> list[str
         diffs.append("末尾残片不一致")
     return diffs
 
-
-def is_complete(load: RecordingLoad) -> bool:
-    return load.status == STATUS_COMPLETE
