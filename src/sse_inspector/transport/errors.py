@@ -48,9 +48,6 @@ class TransportError(Exception):
         self.failure = failure
 
 
-class StopRequested(Exception):
-    """用户主动停止，与模型生成失败区分。"""
-
 
 def classify_http_status(status: int) -> str | None:
     """按 HTTP 状态分类；2xx 返回 None。"""

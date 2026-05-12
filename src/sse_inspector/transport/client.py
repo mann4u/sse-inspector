@@ -32,7 +32,6 @@ try:
 except ImportError:  # pragma: no cover - 依赖缺失时仍可做离线测试
     httpx = None  # type: ignore[assignment]
 
-DEFAULT_TIMEOUT = 30.0
 DEFAULT_READ_TIMEOUT = 30.0
 
 
