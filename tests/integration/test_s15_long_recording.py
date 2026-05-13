@@ -82,7 +82,7 @@ def test_s15_failed_finish_keeps_previous_complete_prefix_readable(tmp_path):
     writer.start(StartRecord(v=FORMAT_VERSION, mode="sse"))
     for i in range(1, 4):
         writer.append_chunk(ChunkRecord(i, i * 1_000, f"data: {i}\n\n".encode()))
-    writer.close_for_test()
+    writer.close_partial()
     load = load_recording(path.with_name("partial.jsonl.tmp"))
     assert load.status == "missing_end"
     assert load.chunk_count == 3

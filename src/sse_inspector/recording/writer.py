@@ -126,7 +126,7 @@ class RecordingWriter:
     def line_no(self) -> int:
         return self._line_no
 
-    def close_for_test(self) -> None:
-        """关闭底层句柄但保留临时文件，用于模拟异常中断。"""
+    def close_partial(self) -> None:
+        """关闭底层句柄但保留临时文件，供前缀恢复（异常中断场景）。"""
         if self._file is not None and not self._file.closed:
             self._file.close()
