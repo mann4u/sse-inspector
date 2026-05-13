@@ -96,10 +96,14 @@ def replay_timing(
     )
 
 
-def compare_online_offline(chunks: list[Chunk], load: RecordingLoad) -> list[str]:
+def compare_online_offline(
+    chunks: list[Chunk], load: RecordingLoad, mode: str | None = None
+) -> list[str]:
     """比较在线直接解析与写入文件读回后的结果，返回差异列表（空表示一致）。"""
-    online = replay_chunks(chunks)
-    offline = replay_chunks(chunks_from_records(load.chunks))
+    if mode is None:
+        mode = load.start.mode if load.start else "sse"
+    online = replay_chunks(chunks, mode=mode)
+    offline = replay_chunks(chunks_from_records(load.chunks), mode=mode)
     diffs: list[str] = []
     if len(online.events) != len(offline.events):
         diffs.append(
