@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 from ..parsing import Chunk, Comment, Residual, SSEEvent, SSEParser
 from ..recording import (
+    FORMAT_VERSION,
     ChunkRecord,
     EndRecord,
     RecordingWriter,
@@ -35,7 +36,7 @@ class RecordingSession:
 
     def start(self) -> None:
         if not self._started:
-            self.writer.start(StartRecord(v=1, mode=self.mode, http=self.http))
+            self.writer.start(StartRecord(v=FORMAT_VERSION, mode=self.mode, http=self.http))
             self._started = True
 
     def ingest(self, chunk: Chunk) -> list[SSEEvent]:

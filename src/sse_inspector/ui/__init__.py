@@ -2,20 +2,16 @@
 
 from .app import (
     APP_TITLE,
-    VIEW_ASSEMBLY,
     VIEW_DETAIL,
     VIEW_EVENTS,
-    VIEW_RAW,
     AppState,
     SSEInspectorApp,
 )
 
 __all__ = [
     "APP_TITLE",
-    "VIEW_ASSEMBLY",
     "VIEW_DETAIL",
     "VIEW_EVENTS",
-    "VIEW_RAW",
     "AppState",
     "SSEInspectorApp",
 ]

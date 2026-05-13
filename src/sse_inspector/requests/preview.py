@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 
 from .builder import RequestDraft
@@ -42,8 +43,6 @@ class RequestPreview:
 
 
 def _pretty(obj: object, indent: int = 2) -> str:
-    import json
-
     return json.dumps(obj, ensure_ascii=False, indent=indent)
 
 

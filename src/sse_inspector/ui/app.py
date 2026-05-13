@@ -23,8 +23,6 @@ APP_TITLE = "SSE Inspector"
 
 VIEW_EVENTS = "events"
 VIEW_DETAIL = "detail"
-VIEW_RAW = "raw"
-VIEW_ASSEMBLY = "assembly"
 
 
 @dataclass
@@ -39,10 +37,8 @@ class AppState:
     paused: bool = True
     source_label: str = "Replay"
     mode_label: str = "SSE"
-    selected_chunk_range: str = ""
     event_gap_us: int | None = None
     status_message: str = ""
-    follow_paused: bool = False
     playback_running: bool = False
     page_size: int = DEFAULT_PAGE_SIZE
     page_start: int = 0
