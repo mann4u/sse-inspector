@@ -4,14 +4,9 @@ from __future__ import annotations
 
 import json
 
-from fixtures.chunks import PLAN_SAMPLE_CHUNKS
+from fixtures.chunks import PLAN_SAMPLE_CHUNKS, SYNTHETIC_MARKER
 
-from sse_inspector.diagnostics import (
-    SYNTHETIC_MARKER,
-    contains_secret,
-    find_synthetic_marker,
-    redact_text,
-)
+from sse_inspector.diagnostics import contains_secret, redact_text
 from sse_inspector.recording import (
     FORMAT_VERSION,
     ChunkRecord,
@@ -31,7 +26,7 @@ def test_recording_has_no_synthetic_marker_or_key(tmp_path):
     writer.finish(EndRecord(t_us=500_000, reason="completed", count=2))
     raw = path.read_text(encoding="utf-8")
     # 录制文件只含响应字节的 Base64，不含请求标记或密钥。
-    assert not find_synthetic_marker(raw)
+    assert SYNTHETIC_MARKER not in raw
     assert not contains_secret(raw)
     # Base64 编码后的响应中不应出现明文标记。
     for line in raw.splitlines():
@@ -40,12 +35,12 @@ def test_recording_has_no_synthetic_marker_or_key(tmp_path):
             import base64
 
             decoded = base64.b64decode(obj["b64"]).decode("utf-8", "replace")
-            assert not find_synthetic_marker(decoded)
+            assert SYNTHETIC_MARKER not in decoded
 
 
 def test_redact_text_hides_marker_and_secrets():
     text = f"token=sk-abc123 marker={SYNTHETIC_MARKER}"
-    redacted = redact_text(text, secrets=("sk-abc123",))
+    redacted = redact_text(text, secrets=("sk-abc123", SYNTHETIC_MARKER))
     assert "sk-abc123" not in redacted
     assert SYNTHETIC_MARKER not in redacted
     assert "***" in redacted

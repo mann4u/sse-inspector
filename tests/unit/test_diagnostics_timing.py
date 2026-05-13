@@ -2,23 +2,20 @@
 
 from __future__ import annotations
 
-from sse_inspector.diagnostics import (
-    compute_timing,
-    heartbeat_updates_last_receive_only,
-)
+from sse_inspector.diagnostics import compute_timing
 from sse_inspector.parsing import Chunk, parse_chunks
+from sse_inspector.transport.stream import StreamTiming
 
 
 def test_heartbeat_updates_last_receive_only():
-    last_receive, first_body, last_body = heartbeat_updates_last_receive_only(
-        last_receive_us=100_000,
-        first_body_text_us=50_000,
-        last_body_text_us=90_000,
-        heartbeat_t_us=200_000,
-    )
-    assert last_receive == 200_000
-    assert first_body == 50_000
-    assert last_body == 90_000
+    # 心跳（注释）到达时只推进最近收包时间，不改正文时间。
+    timing = StreamTiming()
+    timing.mark_body_text(50_000)
+    timing.mark_receive(90_000)
+    timing.mark_receive(200_000)
+    assert timing.last_receive_us == 200_000
+    assert timing.first_body_text_us == 50_000
+    assert timing.last_body_text_us == 50_000
 
 
 def test_compute_timing_reports_gap_stall_and_tail():

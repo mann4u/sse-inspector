@@ -10,6 +10,9 @@ import json
 
 from sse_inspector.parsing import Chunk
 
+# 用于验证录制与日志不出现请求内容的合成标记
+SYNTHETIC_MARKER = "SYNTHETIC_MARKER_7f3a"
+
 
 def _sse(payload: dict) -> bytes:
     return b"data: " + json.dumps(payload, ensure_ascii=False).encode() + b"\n\n"

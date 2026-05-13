@@ -83,13 +83,3 @@ def compute_timing(
         body_stall_us=body_stall,
         tail_after_last_chunk_us=tail,
     )
-
-
-def heartbeat_updates_last_receive_only(
-    last_receive_us: int,
-    first_body_text_us: int | None,
-    last_body_text_us: int | None,
-    heartbeat_t_us: int,
-) -> tuple[int, int | None, int | None]:
-    """心跳只更新最近收包时间，不更新首段正文或最近正文时间。"""
-    return heartbeat_t_us, first_body_text_us, last_body_text_us

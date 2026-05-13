@@ -45,12 +45,9 @@ def _run(coro):
 
 
 def test_s12_recording_and_log_have_no_marker_or_key(tmp_path):
-    from sse_inspector.diagnostics import (
-        SYNTHETIC_MARKER,
-        contains_secret,
-        find_synthetic_marker,
-        redact_text,
-    )
+    from fixtures.chunks import SYNTHETIC_MARKER
+
+    from sse_inspector.diagnostics import contains_secret, redact_text
     from sse_inspector.recording import (
         FORMAT_VERSION,
         ChunkRecord,
@@ -65,10 +62,11 @@ def test_s12_recording_and_log_have_no_marker_or_key(tmp_path):
     writer.append_chunk(ChunkRecord(1, 1_000, b"data: A\n\n"))
     writer.finish(EndRecord(t_us=2_000, reason="completed", count=1))
     raw = path.read_text(encoding="utf-8")
-    assert not find_synthetic_marker(raw)
+    assert SYNTHETIC_MARKER not in raw
     assert not contains_secret(raw)
     log_line = redact_text(
-        f"request marker={SYNTHETIC_MARKER} key=sk-test", ("sk-test",)
+        f"request marker={SYNTHETIC_MARKER} key=sk-test",
+        ("sk-test", SYNTHETIC_MARKER),
     )
     assert SYNTHETIC_MARKER not in log_line
     assert "sk-test" not in log_line

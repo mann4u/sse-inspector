@@ -5,9 +5,6 @@
 
 from __future__ import annotations
 
-# 用于验证服务不回显的合成标记
-SYNTHETIC_MARKER = "SYNTHETIC_MARKER_7f3a"
-
 # 常见的密钥/认证字段名
 SECRET_KEYS = (
     "authorization",
@@ -27,16 +24,10 @@ def contains_secret(text: str, extra_secrets: tuple[str, ...] = ()) -> bool:
     return any(secret and secret in text for secret in extra_secrets)
 
 
-def find_synthetic_marker(text: str) -> bool:
-    return SYNTHETIC_MARKER in text
-
-
 def redact_text(text: str, secrets: tuple[str, ...] = ()) -> str:
     """把密钥与合成标记替换为占位符，用于日志输出。"""
     out = text
     for secret in secrets:
         if secret:
             out = out.replace(secret, "***")
-    if SYNTHETIC_MARKER in out:
-        out = out.replace(SYNTHETIC_MARKER, "***")
     return out
