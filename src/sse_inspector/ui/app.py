@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from textual.app import App, ComposeResult
 from textual.containers import Vertical, VerticalScroll
+from textual.css.query import NoMatches
 from textual.widgets import DataTable, Footer, Header, Static
 
 from ..parsing import SSEEvent
@@ -80,6 +81,7 @@ class SSEInspectorApp(App[None]):
         self.state = AppState(replay=replay)
         self.controller: PlaybackController | None = None
         self.playback: PlaybackPanel | None = None
+        self._mounted = False
         if replay is not None:
             self._init_replay(replay)
 
@@ -109,6 +111,7 @@ class SSEInspectorApp(App[None]):
         yield Footer()
 
     def on_mount(self) -> None:
+        self._mounted = True
         self.title = APP_TITLE
         self._setup_table()
         self._apply_layout()
@@ -125,7 +128,10 @@ class SSEInspectorApp(App[None]):
 
     def _fill_table(self) -> None:
         """只渲染当前页的事件，长记录不把全部行放进表格。"""
-        table = self.query_one("#event-table", DataTable)
+        try:
+            table = self.query_one("#event-table", DataTable)
+        except NoMatches:
+            return
         table.clear()
         events = self.state.events
         if not events:
@@ -153,15 +159,22 @@ class SSEInspectorApp(App[None]):
         self._refresh_detail()
 
     def _refresh_status(self) -> None:
+        try:
+            status = self.query_one("#status", Static)
+        except NoMatches:
+            return
         s = self.state
         play = f"{s.speed:.1f}x" if s.playback_running else "Paused"
         line = f"{APP_TITLE}   {s.source_label}  {play}        mode: {s.mode_label}"
         if s.status_message:
             line += f"   {s.status_message}"
-        self.query_one("#status", Static).update(line)
+        status.update(line)
 
     def _refresh_detail(self) -> None:
-        detail = self.query_one("#detail", Static)
+        try:
+            detail = self.query_one("#detail", Static)
+        except NoMatches:
+            return
         events = self.state.events
         if not events:
             detail.update("（没有事件）")
@@ -176,7 +189,12 @@ class SSEInspectorApp(App[None]):
         )
         detail.update(view.text() if view is not None else "（没有事件）")
 
+    def on_unmount(self) -> None:
+        self._mounted = False
+
     def on_resize(self) -> None:
+        if not self._mounted:
+            return
         self._apply_layout()
 
     def _apply_layout(self) -> None:
@@ -184,12 +202,17 @@ class SSEInspectorApp(App[None]):
         layout = WindowLayout(width=self.size.width, height=self.size.height)
         self.state.layout = layout
         show_detail = layout.show_detail_inline or self.state.view == VIEW_DETAIL
-        self.query_one("#detail-pane").display = show_detail
-        self.query_one("#table-pane").display = (
-            layout.show_detail_inline or self.state.view != VIEW_DETAIL
-        )
+        try:
+            self.query_one("#detail-pane").display = show_detail
+            self.query_one("#table-pane").display = (
+                layout.show_detail_inline or self.state.view != VIEW_DETAIL
+            )
+        except NoMatches:
+            return
 
     def _tick(self) -> None:
+        if not self._mounted:
+            return
         if not self.state.playback_running or self.playback is None:
             return
         self.advance_due_events()
@@ -202,6 +225,9 @@ class SSEInspectorApp(App[None]):
     # ---------------------------------------------------------------- 交互
 
     def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
+        # 卸载期间可能仍有排队的消息到达，忽略以避免访问已移除的节点。
+        if not self._mounted:
+            return
         self.state.selected_index = self.state.page_start + event.cursor_row
         self._refresh_detail()
 
