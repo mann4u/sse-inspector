@@ -24,6 +24,7 @@ from .reader import (
     load_recording,
     parse_recording_lines,
 )
+from .session import RecordingSession, run_recording
 from .writer import RecordingWriteError, RecordingWriter
 
 __all__ = [
@@ -41,6 +42,7 @@ __all__ = [
     "RecordFormatError",
     "RecordingIndex",
     "RecordingLoad",
+    "RecordingSession",
     "RecordingWriteError",
     "RecordingWriter",
     "StartRecord",
@@ -50,4 +52,5 @@ __all__ = [
     "encode_start",
     "load_recording",
     "parse_recording_lines",
+    "run_recording",
 ]

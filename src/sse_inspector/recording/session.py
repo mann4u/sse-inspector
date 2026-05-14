@@ -1,4 +1,4 @@
-"""后台录制与界面刷新解耦。
+"""一次录制会话：接收块、写盘、喂解析器，并与界面刷新解耦。
 
 录制在后台任务中持续进行；界面暂停跟随或刷新变慢时，
 网络接收与写盘继续，不丢块、不阻塞界面线程。
@@ -11,18 +11,13 @@ from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 
 from ..parsing import Chunk, Comment, Residual, SSEEvent, SSEParser
-from ..recording import (
-    FORMAT_VERSION,
-    ChunkRecord,
-    EndRecord,
-    RecordingWriter,
-    StartRecord,
-)
+from .format import FORMAT_VERSION, ChunkRecord, EndRecord, StartRecord
+from .writer import RecordingWriter
 
 
 @dataclass
 class RecordingSession:
-    """一次后台录制会话：接收块、写盘、喂解析器，互不阻塞。"""
+    """一次录制会话：接收块、写盘、喂解析器，互不阻塞。"""
 
     writer: RecordingWriter
     mode: str = "sse"

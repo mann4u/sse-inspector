@@ -7,7 +7,7 @@ import contextlib
 
 from sse_inspector.parsing import Chunk
 from sse_inspector.recording import RecordingWriter, load_recording
-from sse_inspector.ui.background import RecordingSession, run_recording
+from sse_inspector.recording.session import RecordingSession, run_recording
 
 
 async def _source():
