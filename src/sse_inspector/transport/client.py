@@ -155,36 +155,6 @@ class _ResponseBytes:
             yield data
 
 
-async def stream_with_stop(
-    url: str,
-    draft: RequestDraft | None = None,
-    mode: str = "chat",
-    stop_event: asyncio.Event | None = None,
-    **kwargs: Any,
-) -> TransportResult:
-    """带停止信号的流式请求：停止后不再等待新块，排空已收数据。"""
-    task = asyncio.create_task(stream_request(url, draft, mode, **kwargs))
-    if stop_event is None:
-        return await task
-    stop_wait = asyncio.create_task(stop_event.wait())
-    done, pending = await asyncio.wait(
-        {task, stop_wait}, return_when=asyncio.FIRST_COMPLETED
-    )
-    for p in pending:
-        if p is stop_wait:
-            p.cancel()
-    if stop_wait in done and task not in done:
-        # 用户停止：取消网络等待，等待已收数据落盘。
-        task.cancel()
-        partial = TransportResult()
-        with contextlib.suppress(asyncio.CancelledError):
-            partial = await task
-        partial.reason = USER_STOP
-        partial.failure = None
-        return partial
-    return task.result()
-
-
 async def wait_with_stop(
     coro: Any,
     stop_event: asyncio.Event | None = None,

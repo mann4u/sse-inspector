@@ -1,9 +1,9 @@
 """传输层：HTTPX 异步流、超时、读取与停止。"""
 
 from .client import (
+    TransportResult,
     auth_headers_from_env,
     stream_request,
-    stream_with_stop,
     wait_with_stop,
 )
 from .errors import (
@@ -38,10 +38,10 @@ __all__ = [
     "StreamTiming",
     "TransportError",
     "TransportFailure",
+    "TransportResult",
     "auth_headers_from_env",
     "classify_content_type",
     "classify_http_status",
     "stream_request",
-    "stream_with_stop",
     "wait_with_stop",
 ]
