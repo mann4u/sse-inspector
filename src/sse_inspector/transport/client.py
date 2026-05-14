@@ -77,8 +77,13 @@ async def stream_request(
     clock_ns: Callable[[], int] | None = None,
     max_queue: int = 128,
     http_client: Any = None,
+    on_status: Callable[[int], None] | None = None,
+    on_chunk: Callable[[Chunk], None] | None = None,
 ) -> TransportResult:
-    """发起一次流式请求并收集块。异常统一转成分类结果。"""
+    """发起一次流式请求并收集块。异常统一转成分类结果。
+
+    on_status 在收到响应状态码后调用，on_chunk 在每块到达时调用（用于边录边写）。
+    """
     method, url, body, req_headers = _build_request(
         url, draft, mode, dict(headers or {})
     )
@@ -96,6 +101,8 @@ async def stream_request(
             method, url, json=body, headers=req_headers
         ) as response:
             result.status_code = response.status_code
+            if on_status is not None:
+                on_status(response.status_code)
             http_kind = classify_http_status(response.status_code)
             if http_kind is not None:
                 result.reason = http_kind
@@ -118,6 +125,8 @@ async def stream_request(
             )
             async for chunk in stream.chunks():
                 result.chunks.append(chunk)
+                if on_chunk is not None:
+                    on_chunk(chunk)
             result.timing = stream.timing
             result.reason = COMPLETED
             return result
