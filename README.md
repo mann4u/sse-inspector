@@ -29,6 +29,17 @@ sse-inspector info ./demos/demo-chat.jsonl
 sse-inspector replay ./demos/demo-chat.jsonl
 ```
 
+线上录制（需要可访问的接口；密钥仅从环境变量读取）：
+
+```bash
+# 模型接口（POST，JSON 请求文件或简易提示词）
+SSE_INSPECTOR_API_KEY=... sse-inspector record https://api.example/v1/chat \
+  --mode chat --request request.json --out run.jsonl
+
+# 通用 SSE 订阅（GET，不携带模型凭据）
+sse-inspector record https://example.test/stream --mode sse --out stream.jsonl
+```
+
 ## 回放界面
 
 | 按键 | 作用 |
@@ -37,10 +48,12 @@ sse-inspector replay ./demos/demo-chat.jsonl
 | `N` | 单步前进一个完整事件 |
 | `+` / `-` | 加快 / 减慢倍速（0.25x–16x） |
 | 方向键 | 只移动选中行，不改变可见事件 |
+| `D` | 窄窗口下单独打开详情（`Esc` 返回） |
 | `Esc` / `Q` | 从详情返回，或在事件视图退出 |
 
 状态栏显示来源、播放状态或倍速、模式（SSE / Chat）。详情区展示来源块范围、
-事件间隔、原文、拼接结果与异常原因。窄窗口（宽度 < 60 列）单独打开详情。
+事件间隔、原文、拼接结果与异常原因。窄窗口（宽度 < 60 列）按 `D` 单独打开详情，
+事件表默认每页 50 条。
 
 ## 录制格式（版本 1，JSONL）
 
