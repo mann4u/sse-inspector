@@ -29,9 +29,15 @@ class RecordingSession:
     stopped: bool = False
     _started: bool = False
 
+    @property
+    def started(self) -> bool:
+        return self._started
+
     def start(self) -> None:
         if not self._started:
-            self.writer.start(StartRecord(v=FORMAT_VERSION, mode=self.mode, http=self.http))
+            self.writer.start(
+                StartRecord(v=FORMAT_VERSION, mode=self.mode, http=self.http)
+            )
             self._started = True
 
     def ingest(self, chunk: Chunk) -> list[SSEEvent]:

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .parsing import Chunk
 from .recording.format import REASON_COMPLETED, REASON_ERROR, REASON_USER_STOP
 from .recording.session import RecordingSession
 from .recording.writer import RecordingWriter
@@ -55,7 +56,7 @@ async def record_request(
         session.http = status_code
         session.start()
 
-    def on_chunk(chunk) -> None:
+    def on_chunk(chunk: Chunk) -> None:
         nonlocal last_t_us
         last_t_us = chunk.t_us
         session.ingest(chunk)
@@ -73,12 +74,12 @@ async def record_request(
         )
     except asyncio.CancelledError:
         # 取消时排空已写入的块并补上结束记录，不丢已收数据。
-        if not session._started:
+        if not session.started:
             session.start()
         session.stop(REASON_USER_STOP, last_t_us)
         raise
 
-    if not session._started:
+    if not session.started:
         session.start()
     reason = _end_reason(result)
     session.stop(reason, last_t_us)
