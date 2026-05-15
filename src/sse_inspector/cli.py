@@ -47,11 +47,12 @@ def _cmd_record(args: argparse.Namespace) -> int:
             if args.request_json:
                 draft = load_json_request(args.request_json)
             elif args.prompt:
-                draft = simple_request(
-                    args.prompt, model=args.model or ""
-                )
+                draft = simple_request(args.prompt, model=args.model or "<model>")
             else:
-                print("chat 模式需要 --request <文件> 或 --prompt <提示词>", file=sys.stderr)
+                print(
+                    "chat 模式需要 --request <文件> 或 --prompt <提示词>",
+                    file=sys.stderr,
+                )
                 return 2
         except RequestBuildError as exc:
             print(f"请求构造失败：{exc}", file=sys.stderr)
@@ -82,7 +83,9 @@ def _cmd_record(args: argparse.Namespace) -> int:
     print(f"状态：{outcome.end_reason}")
     if result.status_code is not None:
         print(f"HTTP：{result.status_code}")
-    print(f"块数：{outcome.session.chunks_written}    事件数：{outcome.session.events_seen}")
+    print(
+        f"块数：{outcome.session.chunks_written}    事件数：{outcome.session.events_seen}"
+    )
     if outcome.end_reason != "completed":
         if result.failure is not None:
             print(f"原因：{result.failure.description}", file=sys.stderr)
