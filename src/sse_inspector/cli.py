@@ -20,14 +20,74 @@ from .replay import replay_file
 HELP_TEXT = """sse-inspector — 终端内录制、分析与离线回放 SSE 事件流
 
 用法：
+  sse-inspector record <URL>          发起流式请求并写入录制文件
   sse-inspector replay <录制文件>    离线回放一份 JSONL 录制
   sse-inspector info <录制文件>      查看录制文件状态与事件摘要
   sse-inspector demo <输出目录>      生成两份演示录制（无需密钥）
   sse-inspector --version            显示版本
 
 按键（回放界面）：
-  [Space] 播放/暂停  [N] 单步  [+/-] 倍速  [Q] 返回
+  [Space] 播放/暂停  [N] 单步  [+/-] 倍速  [D] 详情  [Q] 返回
 """
+
+
+def _cmd_record(args: argparse.Namespace) -> int:
+    from .record import run_record
+    from .requests import (
+        RequestBuildError,
+        load_json_request,
+        simple_request,
+    )
+    from .transport import auth_headers_from_env
+
+    mode = args.mode
+    draft = None
+    if mode == "chat":
+        try:
+            if args.request_json:
+                draft = load_json_request(args.request_json)
+            elif args.prompt:
+                draft = simple_request(
+                    args.prompt, model=args.model or ""
+                )
+            else:
+                print("chat 模式需要 --request <文件> 或 --prompt <提示词>", file=sys.stderr)
+                return 2
+        except RequestBuildError as exc:
+            print(f"请求构造失败：{exc}", file=sys.stderr)
+            return 2
+        if draft.stream_changed:
+            print(
+                "注意：请求文件声明非流式，已改为流式录制；原文件保持不变。",
+                file=sys.stderr,
+            )
+    headers = auth_headers_from_env() if mode == "chat" else {}
+    try:
+        outcome = run_record(
+            args.url,
+            args.out,
+            mode=mode,
+            draft=draft,
+            headers=headers,
+            read_timeout=args.read_timeout,
+        )
+    except KeyboardInterrupt:
+        print("已停止录制，已写入结束记录。", file=sys.stderr)
+        return 130
+    except OSError as exc:
+        print(f"无法写入录制：{exc}", file=sys.stderr)
+        return 2
+    result = outcome.result
+    print(f"录制文件：{outcome.path}")
+    print(f"状态：{outcome.end_reason}")
+    if result.status_code is not None:
+        print(f"HTTP：{result.status_code}")
+    print(f"块数：{outcome.session.chunks_written}    事件数：{outcome.session.events_seen}")
+    if outcome.end_reason != "completed":
+        if result.failure is not None:
+            print(f"原因：{result.failure.description}", file=sys.stderr)
+        return 1
+    return 0
 
 
 def _cmd_replay(path: str) -> int:
@@ -101,6 +161,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--version", action="store_true", help="显示版本")
     sub = parser.add_subparsers(dest="command")
+    p_record = sub.add_parser("record", help="发起流式请求并写入录制文件")
+    p_record.add_argument("url")
+    p_record.add_argument("--out", required=True, help="输出录制文件（JSONL）")
+    p_record.add_argument("--mode", choices=("chat", "sse"), default="chat")
+    p_record.add_argument("--request", dest="request_json", help="JSON 请求文件")
+    p_record.add_argument("--prompt", help="简易输入提示词")
+    p_record.add_argument("--model", help="简易输入使用的模型名")
+    p_record.add_argument("--read-timeout", type=float, default=30.0)
     p_replay = sub.add_parser("replay", help="离线回放录制文件")
     p_replay.add_argument("path")
     p_info = sub.add_parser("info", help="查看录制文件摘要")
@@ -112,6 +180,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.version:
         print(f"sse-inspector {__version__}")
         return 0
+    if args.command == "record":
+        return _cmd_record(args)
     if args.command == "replay":
         return _cmd_replay(args.path)
     if args.command == "info":

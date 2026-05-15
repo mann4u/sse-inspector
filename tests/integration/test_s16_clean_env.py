@@ -38,7 +38,7 @@ def test_s16_help_matches_key_bindings(capsys):
     assert main([]) == 0
     out = capsys.readouterr().out
     # 帮助说明与按键一致
-    for token in ("[Space]", "[N]", "[+/-]", "[Q]"):
+    for token in ("[Space]", "[N]", "[+/-]", "[D]", "[Q]"):
         assert token in out
 
 
