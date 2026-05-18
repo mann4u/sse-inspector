@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
+
+import pytest
 
 from sse_inspector.cli import main
 from sse_inspector.replay import replay_file
@@ -42,6 +45,9 @@ def test_s16_help_matches_key_bindings(capsys):
         assert token in out
 
 
+@pytest.mark.skipif(
+    shutil.which("uv") is None, reason="需要 uv 才能验证干净环境安装"
+)
 def test_s16_clean_env_install_and_run(tmp_path):
     venv = tmp_path / "venv"
     subprocess.run(

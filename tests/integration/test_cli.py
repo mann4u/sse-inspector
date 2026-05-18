@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
+
+import pytest
 
 from sse_inspector.cli import main
 
@@ -48,6 +51,9 @@ def test_cli_replay_bad_file_returns_error(tmp_path, capsys):
     assert "无法打开录制" in err
 
 
+@pytest.mark.skipif(
+    shutil.which("uv") is None, reason="需要 uv 才能验证干净环境安装"
+)
 def test_clean_install_from_lockfile(tmp_path):
     """在干净虚拟环境中按 requirements.lock 安装后可运行命令。"""
     venv = tmp_path / "venv"
