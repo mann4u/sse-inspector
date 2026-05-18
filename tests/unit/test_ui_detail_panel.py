@@ -82,3 +82,29 @@ def test_residual_line_is_visible():
     view = detail_view_for_index(events, 0, residual=residual)
     assert view is not None
     assert "Residual（未完整）：data: par" in view.text()
+
+
+def test_invalid_tool_arguments_reported_only_after_stream_end():
+    from sse_inspector.parsing import Chunk, parse_chunks
+
+    raw = (
+        b'data: {"choices":[{"index":0,"delta":{"tool_calls":'
+        b'[{"index":0,"id":"c1","function":{"name":"f","arguments":"{bad"}}]}}]}\n\n'
+    )
+    done = b"data: [DONE]\n\n"
+    # 未结束：只显示 incomplete，不报格式错误
+    events, _, _ = parse_chunks([Chunk(1, 1_000, raw)])
+    asm = ChatAssembler()
+    for e in events:
+        asm.feed_event(e)
+    view = detail_view_for_index(events, 0, chat=asm)
+    assert view is not None
+    assert "(incomplete)" in view.text()
+    # 明确结束（[DONE]）后仍无法解析：报 invalid
+    events2, _, _ = parse_chunks([Chunk(1, 1_000, raw), Chunk(2, 2_000, done)])
+    asm2 = ChatAssembler()
+    for e in events2:
+        asm2.feed_event(e)
+    view2 = detail_view_for_index(events2, 0, chat=asm2)
+    assert view2 is not None
+    assert "(invalid)" in view2.text()

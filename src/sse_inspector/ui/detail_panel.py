@@ -62,10 +62,12 @@ def build_detail(
     assembly: list[str] = []
     reason: list[str] = []
     if chat is not None:
+        end_confirmed = chat.done_seen or bool(chat.finish_reasons)
         for part in chat.ordered_tool_calls():
             assembly.append(
                 f"Tool[{part.choice_index}.{part.tool_index}] "
-                f"{part.name or '?'} {part.arguments} ({part.arguments_state()})"
+                f"{part.name or '?'} {part.arguments} "
+                f"({part.arguments_state(end_confirmed)})"
             )
         for part in chat.contents.values():
             assembly.append(f"Content[{part.choice_index}]: {part.text}")
@@ -105,7 +107,7 @@ def detail_view_for_index(
         return None
     event = events[index]
     gap = None
-    if len(events) == 2:
-        gap = events[1].source.t_us - events[0].source.t_us
+    if index > 0:
+        gap = event.source.t_us - events[index - 1].source.t_us
     chunk_range = f"{event.source.seq_start}-{event.source.seq_end}"
     return build_detail(event, chunk_range, gap, chat=chat, residual=residual)
