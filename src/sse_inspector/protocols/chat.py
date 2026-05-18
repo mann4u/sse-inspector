@@ -324,10 +324,8 @@ class ChatAssembler:
     def ordered_tool_calls(self) -> list[ToolCallPart]:
         return [self.tool_calls[key] for key in sorted(self.tool_calls)]
 
-    def outcome(self, end_confirmed: bool | None = None) -> ChatOutcome:
+    def outcome(self) -> ChatOutcome:
         """模型响应层面的结论。未明确结束时，不把未收齐判成格式错误。"""
-        if end_confirmed is None:
-            end_confirmed = self.done_seen
         truncated = any(reason == "length" for reason in self.finish_reasons.values())
         has_tool_call = bool(self.tool_calls)
         if truncated:
