@@ -34,15 +34,16 @@
 sse-inspector/
   pyproject.toml             依赖、命令入口和测试配置
   src/sse_inspector/
-    app.py                   应用生命周期和视图切换
+    cli.py                   命令入口：record / replay / info / demo
+    record.py                线上请求边收边写入录制文件
     requests/                简易输入、JSON 导入、预览
     transport/               HTTPX、超时、读取和停止
-    recording/               文件读写、版本检查、偏移索引
+    recording/               文件读写、会话、版本检查、偏移索引
     parsing/                 SSE 事件与来源范围
     protocols/               Chat Completions 增量拼接
     replay/                  虚拟时钟、单步、倍速
     ui/                      请求页、事件表、详情和状态栏
-    diagnostics/             时间统计和结束原因
+    diagnostics/             时间统计与敏感信息隐藏
   tests/
     fixtures/                合成字节块及预期事件
     unit/                    解析、时钟和文件校验
