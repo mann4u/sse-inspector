@@ -13,10 +13,11 @@ from textual.css.query import NoMatches
 from textual.widgets import DataTable, Footer, Header, Static
 
 from ..parsing import SSEEvent
+from ..protocols.chat import ChatAssembler
 from ..replay import PlaybackController, ReplayResult
 from ..replay.clock import ScheduledEvent
 from .detail_panel import detail_view_for_index
-from .event_table import build_rows, format_time_ms, move_selection
+from .event_table import build_rows, move_selection
 from .layout import DEFAULT_PAGE_SIZE, PageWindow, WindowLayout
 from .playback import PlaybackPanel
 
@@ -138,18 +139,14 @@ class SSEInspectorApp(App[None]):
             self.state.page_start = 0
             self.state.row_count = 0
             return
-        self.state.selected_index = min(
-            self.state.selected_index, len(events) - 1
-        )
+        self.state.selected_index = min(self.state.selected_index, len(events) - 1)
         window = PageWindow(total=len(events), page_size=self.state.page_size)
         window.page = window.page_for_index(self.state.selected_index)
         self.state.page_start = window.start
         page_events = events[window.start : window.end]
         self.state.row_count = len(page_events)
         for row in build_rows(page_events):
-            table.add_row(
-                format_time_ms(row.time_ms * 1000), row.event, row.data_preview
-            )
+            table.add_row(f"{row.time_ms} ms", row.event, row.data_preview)
         cursor = self.state.selected_index - window.start
         table.move_cursor(row=cursor)
 
@@ -181,10 +178,16 @@ class SSEInspectorApp(App[None]):
             return
         index = min(self.state.selected_index, len(events) - 1)
         replay = self.state.replay
+        chat = None
+        if replay is not None and replay.chat is not None:
+            # 只汇总到当前选中事件为止，单步时后续事件内容不能提前出现。
+            chat = ChatAssembler()
+            for event in events[: index + 1]:
+                chat.feed_event(event)
         view = detail_view_for_index(
             events,
             index,
-            chat=replay.chat if replay is not None else None,
+            chat=chat,
             residual=replay.residual if replay is not None else None,
         )
         detail.update(view.text() if view is not None else "（没有事件）")
@@ -309,4 +312,3 @@ class SSEInspectorApp(App[None]):
             self.state.visible_count = max(self.state.visible_count, due[-1].index + 1)
             self._refresh_all()
         return len(due)
-

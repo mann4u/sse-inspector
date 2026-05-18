@@ -104,3 +104,28 @@ def test_s13_play_advances_events_over_real_time_and_stops_at_end():
         return True
 
     assert _run(scenario()) is True
+
+
+def test_s13_single_step_detail_does_not_leak_future_content():
+    from sse_inspector.parsing import Chunk
+
+    raw = (
+        b'data: {"choices":[{"index":0,"delta":{"content":"A"}}]}\n\n'
+        b'data: {"choices":[{"index":0,"delta":{"content":"B"}}]}\n\n'
+    )
+    replay = replay_chunks([Chunk(1, 1_000, raw)], mode="chat")
+
+    async def scenario():
+        app = SSEInspectorApp(replay=replay)
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            await pilot.press("n")
+            detail = str(app.query_one("#detail").render())
+            assert "Content[0]: A" in detail
+            assert "Content[0]: AB" not in detail
+            await pilot.press("n")
+            detail2 = str(app.query_one("#detail").render())
+            assert "Content[0]: AB" in detail2
+        return True
+
+    assert _run(scenario()) is True
